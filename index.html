@@ -1,1 +1,1259 @@
 
+
+<!DOCTYPE html>
+<html lang="uk">
+<head>
+<meta charset="UTF-8">
+<meta name="viewport" content="width=device-width, initial-scale=1.0">
+<title>Vocal Tuner</title>
+
+<style>
+:root {
+  --bg: #081321;
+  --panel: #111f31;
+  --panel2: #17283c;
+  --green: #45e69a;
+  --text: #f2f7fc;
+  --muted: #91a3b8;
+  --red: #ff737d;
+  --yellow: #ffd166;
+}
+
+* { box-sizing: border-box; }
+
+body {
+  margin: 0;
+  min-height: 100vh;
+  padding: 30px 16px;
+  background: radial-gradient(circle at top, #142943 0%, var(--bg) 58%);
+  color: var(--text);
+  font-family: Arial, Helvetica, sans-serif;
+}
+
+.container {
+  width: 100%;
+  max-width: 760px;
+  margin: 0 auto;
+}
+
+header {
+  text-align: center;
+  margin-bottom: 26px;
+}
+
+.logo {
+  color: var(--green);
+  font-size: 13px;
+  font-weight: bold;
+  letter-spacing: 4px;
+  margin-bottom: 10px;
+}
+
+h1 {
+  font-size: 34px;
+  margin: 0 0 9px;
+}
+
+.subtitle {
+  color: var(--muted);
+  font-size: 14px;
+  line-height: 1.5;
+}
+
+.panel {
+  background: rgba(17, 31, 49, 0.96);
+  border: 1px solid rgba(145, 163, 184, 0.13);
+  border-radius: 20px;
+  padding: 23px;
+  margin-bottom: 17px;
+  box-shadow: 0 12px 35px rgba(0,0,0,.16);
+}
+
+.section-title {
+  font-size: 13px;
+  font-weight: bold;
+  letter-spacing: 1.5px;
+  color: var(--muted);
+  text-transform: uppercase;
+  margin-bottom: 17px;
+}
+
+.mode-buttons {
+  display: grid;
+  grid-template-columns: 1fr 1fr;
+  gap: 10px;
+}
+
+.mode-button {
+  padding: 14px 10px;
+  background: var(--panel2);
+  border: 1px solid transparent;
+  border-radius: 12px;
+  color: var(--muted);
+  font-size: 14px;
+  cursor: pointer;
+}
+
+.mode-button.active {
+  color: var(--green);
+  border-color: var(--green);
+  background: rgba(69,230,154,.08);
+}
+
+.target-area {
+  display: none;
+  margin-top: 20px;
+}
+
+.target-area.visible { display: block; }
+
+.target-row {
+  display: flex;
+  gap: 10px;
+  align-items: center;
+}
+
+select {
+  flex: 1;
+  min-width: 0;
+  padding: 13px;
+  color: var(--text);
+  background: var(--panel2);
+  border: 1px solid #34465c;
+  border-radius: 10px;
+  font-size: 16px;
+}
+
+select option { background: var(--panel); }
+
+.reference-button {
+  padding: 13px 16px;
+  border-radius: 10px;
+  border: 1px solid var(--green);
+  background: transparent;
+  color: var(--green);
+  font-size: 14px;
+  cursor: pointer;
+  white-space: nowrap;
+}
+
+.main-display {
+  text-align: center;
+  padding: 20px 0 10px;
+}
+
+.note-label {
+  color: var(--muted);
+  font-size: 13px;
+  letter-spacing: 1px;
+  margin-bottom: 5px;
+}
+
+.note {
+  font-size: clamp(64px, 15vw, 94px);
+  font-weight: bold;
+  line-height: 1.1;
+  color: var(--green);
+  letter-spacing: -3px;
+}
+
+.frequency {
+  color: var(--muted);
+  font-size: 17px;
+  margin-top: 8px;
+}
+
+.cents {
+  font-size: 16px;
+  font-weight: bold;
+  margin-top: 9px;
+  color: var(--green);
+}
+
+.gauge {
+  margin: 33px auto 10px;
+  max-width: 530px;
+  padding: 0 8px;
+}
+
+.gauge-labels {
+  display: flex;
+  justify-content: space-between;
+  color: var(--muted);
+  font-size: 11px;
+  margin-bottom: 9px;
+}
+
+.gauge-track {
+  position: relative;
+  height: 9px;
+  border-radius: 20px;
+  background: linear-gradient(90deg,
+    #e46b75 0%,
+    #e5b75e 34%,
+    #45e69a 50%,
+    #e5b75e 66%,
+    #e46b75 100%);
+}
+
+.gauge-center {
+  position: absolute;
+  left: 50%;
+  top: -5px;
+  width: 2px;
+  height: 19px;
+  background: white;
+  opacity: .8;
+}
+
+.gauge-pointer {
+  position: absolute;
+  top: -8px;
+  left: 50%;
+  width: 5px;
+  height: 25px;
+  border-radius: 4px;
+  background: white;
+  box-shadow: 0 0 12px rgba(255,255,255,.7);
+  transform: translateX(-50%);
+  transition: left .08s linear;
+}
+
+.gauge-caption {
+  text-align: center;
+  color: var(--muted);
+  font-size: 12px;
+  margin-top: 13px;
+}
+
+.status {
+  text-align: center;
+  min-height: 24px;
+  color: var(--muted);
+  font-size: 14px;
+  margin-top: 14px;
+}
+
+.start-button {
+  display: block;
+  width: 100%;
+  max-width: 310px;
+  margin: 22px auto 0;
+  padding: 16px 20px;
+  border: none;
+  border-radius: 13px;
+  background: var(--green);
+  color: #071b16;
+  font-size: 16px;
+  font-weight: bold;
+  cursor: pointer;
+}
+
+.start-button:hover { background: #72f5b5; }
+
+.start-button.stop {
+  background: #e46b75;
+  color: white;
+}
+
+/* Графік голосу */
+
+.graph-panel {
+  margin-top: 25px;
+  padding-top: 22px;
+  border-top: 1px solid rgba(145,163,184,.15);
+}
+
+.graph-heading {
+  display: flex;
+  justify-content: space-between;
+  align-items: center;
+  gap: 10px;
+  margin-bottom: 13px;
+}
+
+.graph-heading .section-title {
+  margin: 0;
+}
+
+.graph-live {
+  color: var(--green);
+  font-size: 10px;
+  letter-spacing: 1px;
+  white-space: nowrap;
+}
+
+.graph-live::before {
+  content: "";
+  display: inline-block;
+  width: 7px;
+  height: 7px;
+  margin-right: 6px;
+  border-radius: 50%;
+  background: var(--green);
+}
+
+.graph-wrap {
+  position: relative;
+  width: 100%;
+  height: 190px;
+  background: #0b1929;
+  border: 1px solid rgba(145,163,184,.12);
+  border-radius: 12px;
+  overflow: hidden;
+}
+
+#pitchGraph {
+  display: block;
+  width: 100%;
+  height: 100%;
+}
+
+.graph-description {
+  color: var(--muted);
+  font-size: 11px;
+  line-height: 1.5;
+  margin-top: 10px;
+  text-align: center;
+}
+
+.graph-legend {
+  display: flex;
+  justify-content: center;
+  gap: 17px;
+  margin-top: 10px;
+  color: var(--muted);
+  font-size: 11px;
+}
+
+.legend-line {
+  display: inline-block;
+  width: 15px;
+  height: 3px;
+  background: var(--green);
+  vertical-align: middle;
+  margin-right: 5px;
+  border-radius: 3px;
+}
+
+.info-grid {
+  display: grid;
+  grid-template-columns: 1fr 1fr;
+  gap: 12px;
+}
+
+.info-card {
+  background: var(--panel2);
+  border-radius: 13px;
+  padding: 17px;
+  text-align: center;
+}
+
+.info-label {
+  color: var(--muted);
+  font-size: 12px;
+  margin-bottom: 10px;
+}
+
+.info-value {
+  font-size: 25px;
+  font-weight: bold;
+  color: var(--green);
+}
+
+.info-description {
+  color: var(--muted);
+  font-size: 11px;
+  margin-top: 7px;
+}
+
+.range-actions {
+  display: flex;
+  justify-content: center;
+  margin-top: 15px;
+}
+
+.reset-button {
+  background: transparent;
+  color: var(--muted);
+  border: 1px solid #34465c;
+  border-radius: 9px;
+  padding: 9px 15px;
+  cursor: pointer;
+  font-size: 12px;
+}
+
+.help {
+  color: var(--muted);
+  font-size: 12px;
+  line-height: 1.6;
+  text-align: center;
+  padding: 5px 12px 0;
+}
+
+footer {
+  text-align: center;
+  color: #63758a;
+  font-size: 11px;
+  margin-top: 25px;
+}
+
+@media (max-width: 480px) {
+  body { padding: 22px 12px; }
+  .panel { padding: 18px 15px; }
+  h1 { font-size: 29px; }
+  .reference-button { padding: 13px 10px; }
+  .graph-wrap { height: 170px; }
+}
+</style>
+</head>
+
+<body>
+<div class="container">
+
+<header>
+  <div class="logo">VOCAL TOOLS</div>
+  <h1>Vocal Tuner</h1>
+  <div class="subtitle">
+    Співайте, перевіряйте висоту звуку та тренуйте інтонацію
+  </div>
+</header>
+
+<section class="panel">
+
+  <div class="section-title">Режим роботи</div>
+
+  <div class="mode-buttons">
+    <button class="mode-button active" id="freeMode">
+      Вільний режим
+    </button>
+    <button class="mode-button" id="targetMode">
+      Задана нота
+    </button>
+  </div>
+
+  <div class="target-area" id="targetArea">
+    <div class="section-title" style="margin-top:20px">
+      Оберіть ноту для виконання
+    </div>
+
+    <div class="target-row">
+      <select id="targetNote" aria-label="Оберіть ноту"></select>
+      <button class="reference-button" id="referenceButton">
+        ▶ Еталон
+      </button>
+    </div>
+  </div>
+
+</section>
+
+<section class="panel">
+
+  <div class="section-title">Визначення висоти звуку</div>
+
+  <div class="main-display">
+    <div class="note-label" id="noteLabel">ВИ СПІВАЄТЕ</div>
+    <div class="note" id="note">—</div>
+    <div class="frequency" id="frequency">— Hz</div>
+    <div class="cents" id="cents">Очікування звуку</div>
+  </div>
+
+  <div class="gauge">
+    <div class="gauge-labels">
+      <span>♭ Нижче</span>
+      <span>Точно</span>
+      <span>Вище ♯</span>
+    </div>
+
+    <div class="gauge-track">
+      <div class="gauge-center"></div>
+      <div class="gauge-pointer" id="pointer"></div>
+    </div>
+
+    <div class="gauge-caption">
+      Шкала від −50 до +50 центів
+    </div>
+  </div>
+
+  <!-- Графік висоти голосу -->
+  <div class="graph-panel">
+
+    <div class="graph-heading">
+      <div class="section-title">Графік висоти голосу</div>
+      <div class="graph-live">LIVE</div>
+    </div>
+
+    <div class="graph-wrap">
+      <canvas id="pitchGraph"></canvas>
+    </div>
+
+    <div class="graph-legend">
+      <span><span class="legend-line"></span>Висота голосу</span>
+    </div>
+
+    <div class="graph-description">
+      Графік показує зміну висоти вашого голосу за останні 12 секунд.
+      Чим рівніша лінія, тим стабільніше ви тримаєте ноту.
+    </div>
+
+  </div>
+
+  <div class="status" id="status">
+    Натисніть кнопку, щоб увімкнути мікрофон
+  </div>
+
+  <button class="start-button" id="startButton">
+    Увімкнути мікрофон
+  </button>
+
+</section>
+
+<section class="panel">
+
+  <div class="section-title">Ваш вокальний діапазон</div>
+
+  <div class="info-grid">
+    <div class="info-card">
+      <div class="info-label">Найнижча нота</div>
+      <div class="info-value" id="lowestNote">—</div>
+      <div class="info-description">Зафіксована під час заняття</div>
+    </div>
+
+    <div class="info-card">
+      <div class="info-label">Найвища нота</div>
+      <div class="info-value" id="highestNote">—</div>
+      <div class="info-description">Зафіксована під час заняття</div>
+    </div>
+  </div>
+
+  <div class="range-actions">
+    <button class="reset-button" id="resetRange">
+      Скинути діапазон
+    </button>
+  </div>
+
+</section>
+
+<div class="help">
+  Для точнішого визначення нот співайте по одній ноті,
+  рівно та без супроводу інших інструментів.
+  Для прослуховування еталонної ноти бажано використовувати навушники.
+</div>
+
+<footer>
+  Vocal Tuner · Інструмент для тренування вокальної інтонації
+</footer>
+
+</div>
+
+<script>
+const noteNames = [
+  "C", "C♯", "D", "D♯", "E", "F",
+  "F♯", "G", "G♯", "A", "A♯", "B"
+];
+
+let audioContext = null;
+let analyser = null;
+let microphoneStream = null;
+let animationFrame = null;
+let isRunning = false;
+let currentMode = "free";
+let targetMidi = 69;
+let lowestMidi = null;
+let highestMidi = null;
+let smoothFrequencies = [];
+
+let referenceOscillator = null;
+let referenceGain = null;
+
+// Дані графіка.
+const GRAPH_SECONDS = 12;
+let pitchHistory = [];
+
+const canvas = document.getElementById("pitchGraph");
+const ctx = canvas.getContext("2d");
+
+const startButton = document.getElementById("startButton");
+const freeModeButton = document.getElementById("freeMode");
+const targetModeButton = document.getElementById("targetMode");
+const targetArea = document.getElementById("targetArea");
+const targetNoteSelect = document.getElementById("targetNote");
+const referenceButton = document.getElementById("referenceButton");
+
+const noteElement = document.getElementById("note");
+const frequencyElement = document.getElementById("frequency");
+const centsElement = document.getElementById("cents");
+const statusElement = document.getElementById("status");
+const pointerElement = document.getElementById("pointer");
+const noteLabelElement = document.getElementById("noteLabel");
+
+const lowestElement = document.getElementById("lowestNote");
+const highestElement = document.getElementById("highestNote");
+
+// Створення списку нот від C3 до B5.
+for (let midi = 48; midi <= 83; midi++) {
+  const option = document.createElement("option");
+  option.value = midi;
+  option.textContent = midiToName(midi);
+  targetNoteSelect.appendChild(option);
+}
+
+targetNoteSelect.value = targetMidi;
+
+function midiToName(midi) {
+  const rounded = Math.round(midi);
+  const name = noteNames[(rounded % 12 + 12) % 12];
+  const octave = Math.floor(rounded / 12) - 1;
+  return name + octave;
+}
+
+function frequencyToMidi(frequency) {
+  return 69 + 12 * Math.log2(frequency / 440);
+}
+
+function midiToFrequency(midi) {
+  return 440 * Math.pow(2, (midi - 69) / 12);
+}
+
+// Перемикання режимів.
+function setMode(mode) {
+  currentMode = mode;
+
+  freeModeButton.classList.toggle("active", mode === "free");
+  targetModeButton.classList.toggle("active", mode === "target");
+  targetArea.classList.toggle("visible", mode === "target");
+
+  noteLabelElement.textContent =
+    mode === "free" ? "ВИ СПІВАЄТЕ" : "ПОТРІБНА НОТА";
+
+  updateDisplay();
+}
+
+freeModeButton.addEventListener("click", () => setMode("free"));
+targetModeButton.addEventListener("click", () => setMode("target"));
+
+targetNoteSelect.addEventListener("change", () => {
+  targetMidi = Number(targetNoteSelect.value);
+  updateDisplay();
+});
+
+// Налаштування розміру графіка з урахуванням екрана.
+function resizeGraph() {
+  const rect = canvas.getBoundingClientRect();
+  const dpr = window.devicePixelRatio || 1;
+
+  canvas.width = Math.round(rect.width * dpr);
+  canvas.height = Math.round(rect.height * dpr);
+
+  ctx.setTransform(dpr, 0, 0, dpr, 0, 0);
+  drawPitchGraph();
+}
+
+window.addEventListener("resize", resizeGraph);
+
+// Запис нової точки на графік.
+function addPitchPoint(midiValue) {
+  const now = performance.now();
+
+  pitchHistory.push({
+    time: now,
+    midi: midiValue
+  });
+
+  const cutoff = now - GRAPH_SECONDS * 1000;
+
+  pitchHistory = pitchHistory.filter(
+    point => point.time >= cutoff
+  );
+
+  drawPitchGraph();
+}
+
+// Малювання графіка.
+function drawPitchGraph() {
+  const rect = canvas.getBoundingClientRect();
+  const width = rect.width;
+  const height = rect.height;
+
+  if (!width || !height) return;
+
+  ctx.clearRect(0, 0, width, height);
+
+  const left = 43;
+  const right = width - 12;
+  const top = 13;
+  const bottom = height - 25;
+
+  const graphWidth = right - left;
+  const graphHeight = bottom - top;
+
+  const now = performance.now();
+  const startTime = now - GRAPH_SECONDS * 1000;
+
+  // Темний фон.
+  ctx.fillStyle = "#0b1929";
+  ctx.fillRect(0, 0, width, height);
+
+  // Визначаємо вертикальний діапазон нот.
+  let minMidi = 48;
+  let maxMidi = 84;
+
+  if (pitchHistory.length > 0) {
+    const values = pitchHistory.map(p => p.midi);
+
+    minMidi = Math.floor(Math.min(...values) - 3);
+    maxMidi = Math.ceil(Math.max(...values) + 3);
+
+    // Не дозволяємо графіку ставати надто вузьким.
+    if (maxMidi - minMidi < 12) {
+      const middle = (maxMidi + minMidi) / 2;
+      minMidi = Math.floor(middle - 6);
+      maxMidi = minMidi + 12;
+    }
+  }
+
+  const yForMidi = midi =>
+    bottom - ((midi - minMidi) / (maxMidi - minMidi)) * graphHeight;
+
+  // Горизонтальна сітка.
+  ctx.strokeStyle = "rgba(145,163,184,0.13)";
+  ctx.lineWidth = 1;
+
+  ctx.font = "10px Arial";
+  ctx.fillStyle = "#91a3b8";
+  ctx.textAlign = "right";
+
+  const step = Math.max(1, Math.ceil((maxMidi - minMidi) / 6));
+
+  for (
+    let midi = Math.ceil(minMidi / step) * step;
+    midi <= maxMidi;
+    midi += step
+  ) {
+    const y = yForMidi(midi);
+
+    ctx.beginPath();
+    ctx.moveTo(left, y);
+    ctx.lineTo(right, y);
+    ctx.stroke();
+
+    ctx.fillText(midiToName(midi), left - 7, y + 3);
+  }
+
+  // Вертикальна сітка часу.
+  ctx.textAlign = "center";
+
+  for (let seconds = 0; seconds <= GRAPH_SECONDS; seconds += 3) {
+    const x = left + graphWidth * (seconds / GRAPH_SECONDS);
+
+    ctx.beginPath();
+    ctx.moveTo(x, top);
+    ctx.lineTo(x, bottom);
+    ctx.stroke();
+
+    ctx.fillText(
+      seconds === 0 ? "12с" : (12 - seconds) + "с",
+      x,
+      height - 7
+    );
+  }
+
+  // Лінія голосу.
+  if (pitchHistory.length >= 2) {
+    ctx.beginPath();
+
+    let first = true;
+
+    for (const point of pitchHistory) {
+      const x = left +
+        ((point.time - startTime) / (GRAPH_SECONDS * 1000)) *
+        graphWidth;
+
+      const y = yForMidi(point.midi);
+
+      if (first) {
+        ctx.moveTo(x, y);
+        first = false;
+      } else {
+        ctx.lineTo(x, y);
+      }
+    }
+
+    ctx.strokeStyle = "#45e69a";
+    ctx.lineWidth = 2.5;
+    ctx.lineJoin = "round";
+    ctx.lineCap = "round";
+    ctx.shadowColor = "rgba(69,230,154,0.35)";
+    ctx.shadowBlur = 7;
+    ctx.stroke();
+    ctx.shadowBlur = 0;
+
+    // Кінцева точка графіка.
+    const last = pitchHistory[pitchHistory.length - 1];
+
+    const lastX = left +
+      ((last.time - startTime) / (GRAPH_SECONDS * 1000)) *
+      graphWidth;
+
+    const lastY = yForMidi(last.midi);
+
+    ctx.beginPath();
+    ctx.arc(lastX, lastY, 4, 0, Math.PI * 2);
+    ctx.fillStyle = "#ffffff";
+    ctx.fill();
+
+    ctx.beginPath();
+    ctx.arc(lastX, lastY, 7, 0, Math.PI * 2);
+    ctx.strokeStyle = "#45e69a";
+    ctx.lineWidth = 2;
+    ctx.stroke();
+  } else {
+    ctx.fillStyle = "#91a3b8";
+    ctx.textAlign = "center";
+    ctx.font = "12px Arial";
+    ctx.fillText(
+      "Почніть співати — тут з'явиться графік",
+      (left + right) / 2,
+      (top + bottom) / 2
+    );
+  }
+}
+
+// Визначення висоти звуку методом YIN.
+function detectPitch(buffer, sampleRate) {
+  const minFrequency = 65;
+  const maxFrequency = 1000;
+
+  const minTau = Math.floor(sampleRate / maxFrequency);
+  const maxTau = Math.min(
+    Math.ceil(sampleRate / minFrequency),
+    Math.floor(buffer.length / 2)
+  );
+
+  const size = buffer.length - maxTau;
+
+  if (size <= 0) return null;
+
+  const difference = new Float32Array(maxTau + 1);
+  const normalized = new Float32Array(maxTau + 1);
+
+  for (let tau = 1; tau <= maxTau; tau++) {
+    let sum = 0;
+
+    for (let i = 0; i < size; i++) {
+      const delta = buffer[i] - buffer[i + tau];
+      sum += delta * delta;
+    }
+
+    difference[tau] = sum;
+  }
+
+  normalized[0] = 1;
+
+  let runningSum = 0;
+
+  for (let tau = 1; tau <= maxTau; tau++) {
+    runningSum += difference[tau];
+
+    normalized[tau] = runningSum === 0
+      ? 1
+      : difference[tau] * tau / runningSum;
+  }
+
+  const threshold = 0.15;
+  let selectedTau = -1;
+
+  for (let tau = minTau; tau <= maxTau; tau++) {
+    if (normalized[tau] < threshold) {
+      while (
+        tau + 1 <= maxTau &&
+        normalized[tau + 1] < normalized[tau]
+      ) {
+        tau++;
+      }
+
+      selectedTau = tau;
+      break;
+    }
+  }
+
+  if (selectedTau === -1) {
+    let bestValue = Infinity;
+
+    for (let tau = minTau; tau <= maxTau; tau++) {
+      if (normalized[tau] < bestValue) {
+        bestValue = normalized[tau];
+        selectedTau = tau;
+      }
+    }
+
+    if (bestValue > 0.30) return null;
+  }
+
+  const left = normalized[selectedTau - 1] ?? normalized[selectedTau];
+  const center = normalized[selectedTau];
+  const right = normalized[selectedTau + 1] ?? center;
+
+  const denominator = 2 * (2 * center - left - right);
+
+  let correction = 0;
+
+  if (denominator !== 0) {
+    correction = (right - left) / denominator;
+  }
+
+  const refinedTau = selectedTau + correction;
+  const frequency = sampleRate / refinedTau;
+
+  if (
+    frequency < minFrequency ||
+    frequency > maxFrequency ||
+    !Number.isFinite(frequency)
+  ) {
+    return null;
+  }
+
+  return frequency;
+}
+
+function getRMS(buffer) {
+  let sum = 0;
+
+  for (let i = 0; i < buffer.length; i++) {
+    sum += buffer[i] * buffer[i];
+  }
+
+  return Math.sqrt(sum / buffer.length);
+}
+
+function getSmoothedFrequency(frequency) {
+  smoothFrequencies.push(frequency);
+
+  if (smoothFrequencies.length > 5) {
+    smoothFrequencies.shift();
+  }
+
+  const sorted = [...smoothFrequencies].sort((a, b) => a - b);
+  return sorted[Math.floor(sorted.length / 2)];
+}
+
+// Увімкнення мікрофона.
+async function startMicrophone() {
+  try {
+    if (!navigator.mediaDevices ||
+        !navigator.mediaDevices.getUserMedia) {
+      throw new Error("Ваш браузер не підтримує доступ до мікрофона.");
+    }
+
+    microphoneStream = await navigator.mediaDevices.getUserMedia({
+      audio: {
+        echoCancellation: false,
+        noiseSuppression: false,
+        autoGainControl: false
+      }
+    });
+
+    audioContext = new (
+      window.AudioContext || window.webkitAudioContext
+    )();
+
+    if (audioContext.state === "suspended") {
+      await audioContext.resume();
+    }
+
+    const source = audioContext.createMediaStreamSource(microphoneStream);
+
+    analyser = audioContext.createAnalyser();
+    analyser.fftSize = 4096;
+    analyser.smoothingTimeConstant = 0;
+
+    source.connect(analyser);
+
+    isRunning = true;
+    smoothFrequencies = [];
+    pitchHistory = [];
+
+    drawPitchGraph();
+
+    startButton.textContent = "Вимкнути мікрофон";
+    startButton.classList.add("stop");
+
+    statusElement.textContent = "Мікрофон увімкнено. Починайте співати.";
+
+    animationFrame = requestAnimationFrame(analyseAudio);
+
+  } catch (error) {
+    console.error(error);
+
+    statusElement.textContent =
+      error.message || "Не вдалося отримати доступ до мікрофона.";
+
+    stopMicrophone();
+  }
+}
+
+// Вимкнення мікрофона.
+function stopMicrophone() {
+  isRunning = false;
+
+  if (animationFrame) {
+    cancelAnimationFrame(animationFrame);
+    animationFrame = null;
+  }
+
+  if (microphoneStream) {
+    microphoneStream.getTracks().forEach(track => track.stop());
+    microphoneStream = null;
+  }
+
+  if (audioContext) {
+    audioContext.close().catch(() => {});
+    audioContext = null;
+  }
+
+  analyser = null;
+  smoothFrequencies = [];
+
+  startButton.textContent = "Увімкнути мікрофон";
+  startButton.classList.remove("stop");
+
+  stopReferenceTone();
+
+  statusElement.textContent = "Мікрофон вимкнено.";
+}
+
+startButton.addEventListener("click", () => {
+  if (isRunning) {
+    stopMicrophone();
+  } else {
+    startMicrophone();
+  }
+});
+
+// Аналіз звуку в реальному часі.
+function analyseAudio() {
+  if (!isRunning || !analyser || !audioContext) return;
+
+  const buffer = new Float32Array(analyser.fftSize);
+  analyser.getFloatTimeDomainData(buffer);
+
+  const volume = getRMS(buffer);
+
+  if (volume < 0.012) {
+    statusElement.textContent = "Очікування голосу...";
+    drawPitchGraph();
+    requestNextFrame();
+    return;
+  }
+
+  let frequency = detectPitch(buffer, audioContext.sampleRate);
+
+  if (frequency === null) {
+    statusElement.textContent =
+      "Не вдалося чітко визначити ноту. Спробуйте ще раз.";
+
+    drawPitchGraph();
+    requestNextFrame();
+    return;
+  }
+
+  frequency = getSmoothedFrequency(frequency);
+
+  displayPitch(frequency);
+
+  requestNextFrame();
+}
+
+function requestNextFrame() {
+  if (isRunning) {
+    animationFrame = requestAnimationFrame(analyseAudio);
+  }
+}
+
+// Відображення ноти та запис на графік.
+function displayPitch(frequency) {
+  const midiFloat = frequencyToMidi(frequency);
+  const nearestMidi = Math.round(midiFloat);
+  const centsFromNearest = (midiFloat - nearestMidi) * 100;
+
+  const currentNote = midiToName(nearestMidi);
+
+  noteElement.textContent = currentNote;
+  frequencyElement.textContent = frequency.toFixed(1) + " Hz";
+
+  // Додаємо точку до графіка.
+  addPitchPoint(midiFloat);
+
+  // Запис вокального діапазону.
+  if (lowestMidi === null || nearestMidi < lowestMidi) {
+    lowestMidi = nearestMidi;
+    lowestElement.textContent = midiToName(lowestMidi);
+  }
+
+  if (highestMidi === null || nearestMidi > highestMidi) {
+    highestMidi = nearestMidi;
+    highestElement.textContent = midiToName(highestMidi);
+  }
+
+  let cents;
+  let targetName;
+
+  if (currentMode === "free") {
+    cents = centsFromNearest;
+    targetName = currentNote;
+  } else {
+    cents = (midiFloat - targetMidi) * 100;
+    targetName = midiToName(targetMidi);
+  }
+
+  updateAccuracy(cents, targetName);
+}
+
+// Індикатор точності.
+function updateAccuracy(cents, targetName) {
+  const limitedCents = Math.max(-50, Math.min(50, cents));
+  const position = 50 + limitedCents;
+
+  pointerElement.style.left = position + "%";
+
+  const roundedCents = Math.round(cents);
+  const absCents = Math.abs(cents);
+
+  let message;
+
+  if (absCents <= 5) {
+    message = "Чудово! Нота звучить точно";
+    centsElement.style.color = "var(--green)";
+  } else if (absCents <= 15) {
+    message = "Майже точно. Трохи скоригуйте висоту";
+    centsElement.style.color = "var(--yellow)";
+  } else {
+    message = cents < 0
+      ? "Нижче потрібної висоти — підніміть звук"
+      : "Вище потрібної висоти — опустіть звук";
+
+    centsElement.style.color = "var(--red)";
+  }
+
+  centsElement.textContent =
+    (roundedCents > 0 ? "+" : "") + roundedCents + " cent";
+
+  statusElement.textContent = currentMode === "target"
+    ? targetName + " · " + message
+    : message;
+}
+
+// Оновлення при зміні режиму.
+function updateDisplay() {
+  if (currentMode === "target") {
+    noteLabelElement.textContent = "ПОТРІБНА НОТА";
+    noteElement.textContent = midiToName(targetMidi);
+    frequencyElement.textContent =
+      midiToFrequency(targetMidi).toFixed(1) + " Hz";
+    centsElement.textContent = "Очікуємо виконання ноти";
+  } else {
+    noteLabelElement.textContent = "ВИ СПІВАЄТЕ";
+
+    if (!isRunning) {
+      noteElement.textContent = "—";
+      frequencyElement.textContent = "— Hz";
+      centsElement.textContent = "Очікування звуку";
+    }
+  }
+
+  pointerElement.style.left = "50%";
+}
+
+// Відтворення еталонної ноти.
+async function playReferenceTone() {
+  try {
+    if (!audioContext || audioContext.state === "closed") {
+      audioContext = new (
+        window.AudioContext || window.webkitAudioContext
+      )();
+    }
+
+    if (audioContext.state === "suspended") {
+      await audioContext.resume();
+    }
+
+    stopReferenceTone();
+
+    const frequency = midiToFrequency(targetMidi);
+
+    referenceOscillator = audioContext.createOscillator();
+    referenceGain = audioContext.createGain();
+
+    referenceOscillator.type = "sine";
+    referenceOscillator.frequency.value = frequency;
+
+    referenceGain.gain.setValueAtTime(0, audioContext.currentTime);
+    referenceGain.gain.linearRampToValueAtTime(
+      0.18,
+      audioContext.currentTime + 0.05
+    );
+
+    referenceOscillator.connect(referenceGain);
+    referenceGain.connect(audioContext.destination);
+
+    referenceOscillator.start();
+
+    referenceButton.textContent = "■ Зупинити";
+
+  } catch (error) {
+    statusElement.textContent =
+      "Не вдалося відтворити еталонну ноту.";
+
+    console.error(error);
+  }
+}
+
+function stopReferenceTone() {
+  if (referenceOscillator) {
+    try {
+      referenceOscillator.stop();
+      referenceOscillator.disconnect();
+    } catch (error) {}
+
+    referenceOscillator = null;
+  }
+
+  if (referenceGain) {
+    try {
+      referenceGain.disconnect();
+    } catch (error) {}
+
+    referenceGain = null;
+  }
+
+  referenceButton.textContent = "▶ Еталон";
+}
+
+referenceButton.addEventListener("click", () => {
+  if (referenceOscillator) {
+    stopReferenceTone();
+  } else {
+    playReferenceTone();
+  }
+});
+
+// Скидання вокального діапазону.
+document.getElementById("resetRange").addEventListener("click", () => {
+  lowestMidi = null;
+  highestMidi = null;
+
+  lowestElement.textContent = "—";
+  highestElement.textContent = "—";
+
+  statusElement.textContent =
+    "Діапазон скинуто. Заспівайте кілька нот для нового вимірювання.";
+});
+
+// Початкове налаштування.
+updateDisplay();
+
+requestAnimationFrame(resizeGraph);
+</script>
+
+</body>
+</html>
