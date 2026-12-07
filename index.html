@@ -96,6 +96,15 @@ h1 { font-size: 34px; margin: 0 0 9px; }
   border-color: #ff737d;
   box-shadow: inset 0 -4px 5px rgba(255,255,255,.12), 0 0 13px rgba(255,115,125,.6);
 }
+
+/* У вільному режимі зелений колір позначає ноту, яку визначив мікрофон. */
+.white-key.free-sounding:not(.selected),
+.black-key.free-sounding:not(.selected) {
+  background: linear-gradient(90deg, #16784c, #2fbd7b 45%, #075b38);
+  border-color: #45e69a;
+  color: #ffffff;
+  box-shadow: inset 0 -4px 5px rgba(255,255,255,.12), 0 0 13px rgba(69,230,154,.55);
+}
 .target-current { display: none; grid-template-columns: 1fr 1fr; gap: 10px; margin-top: 16px; }
 .target-current.visible { display: grid; }
 .current-card { background: var(--panel2); border-radius: 12px; padding: 13px 8px; text-align: center; }
@@ -174,8 +183,6 @@ footer { text-align: center; color: #63758a; font-size: 11px; margin-top: 25px; 
       <div class="target-selected-label">ВАША ЦІЛЬОВА НОТА</div>
       <div class="target-selected-note" id="targetSelectedNote">Ля⁴</div>
     </div>
-    <div class="keyboard-caption">Натисніть на клавішу, щоб обрати ноту та прослухати її</div>
-    <div class="keyboard-scroll"><div class="keyboard" id="keyboard"></div></div>
     <div class="target-current" id="targetCurrent">
       <div class="current-card target">
         <div class="current-card-label">ПОТРІБНО ЗАСПІВАТИ</div>
@@ -187,6 +194,8 @@ footer { text-align: center; color: #63758a; font-size: 11px; margin-top: 25px; 
       </div>
     </div>
   </div>
+  <div class="keyboard-caption" id="keyboardCaption">Натисніть на клавішу, щоб прослухати ноту</div>
+  <div class="keyboard-scroll"><div class="keyboard" id="keyboard"></div></div>
 </section>
 
 <section class="panel">
@@ -361,8 +370,14 @@ function midiToFrequency(midi) {
 function createKeyboard() {
   const keyboard = document.getElementById("keyboard");
   keyboard.innerHTML = "";
+
+  const whiteKeys = [];
+  const blackKeys = [];
   let whiteIndex = 0;
 
+  // Спочатку додаємо всі білі клавіші як звичайні flex-елементи.
+  // Їхню реальну ширину вимірюємо вже після вставлення в DOM,
+  // тому мобільні CSS-правила враховуються коректно.
   for (let midi = 48; midi <= 83; midi++) {
     const pitchClass = midi % 12;
     const key = document.createElement("button");
@@ -374,16 +389,38 @@ function createKeyboard() {
       key.className = "white-key";
       key.addEventListener("click", () => selectTargetNote(midi));
       keyboard.appendChild(key);
+      whiteKeys.push(key);
       whiteIndex++;
     } else {
-      key.className = "black-key";
-      key.style.left = ((whiteIndex * 42) - 13) + "px";
-      key.addEventListener("click", () => selectTargetNote(midi));
-      keyboard.appendChild(key);
+      blackKeys.push({ midi, whiteIndex });
     }
   }
 
-  keyboard.style.width = (whiteIndex * 42) + "px";
+  const whiteWidth = whiteKeys[0]?.getBoundingClientRect().width || 42;
+  const keyboardWidth = whiteKeys.length * whiteWidth;
+  keyboard.style.width = keyboardWidth + "px";
+  keyboard.style.minWidth = keyboardWidth + "px";
+
+  // Чорні клавіші позиціонуються відносно фактичної ширини білих.
+  const blackProbe = document.createElement("button");
+  blackProbe.type = "button";
+  blackProbe.className = "black-key";
+  blackProbe.style.visibility = "hidden";
+  keyboard.appendChild(blackProbe);
+  const blackWidth = blackProbe.getBoundingClientRect().width || 26;
+  blackProbe.remove();
+
+  blackKeys.forEach(({ midi, whiteIndex }) => {
+    const key = document.createElement("button");
+    key.type = "button";
+    key.className = "black-key";
+    key.dataset.midi = midi;
+    key.textContent = midiToName(midi);
+    key.style.left = (whiteIndex * whiteWidth - blackWidth / 2) + "px";
+    key.addEventListener("click", () => selectTargetNote(midi));
+    keyboard.appendChild(key);
+  });
+
   updateKeyboardSelection();
 }
 
@@ -409,14 +446,12 @@ function selectTargetNote(midi) {
 function updateKeyboardSelection() {
   document.querySelectorAll(".white-key, .black-key").forEach(key => {
     const midi = Number(key.dataset.midi);
-    const selected = midi === targetMidi;
-    const sounding = currentMode === "target" &&
-      soundingMidi !== null &&
-      midi === soundingMidi &&
-      midi !== targetMidi;
+    const selected = currentMode === "target" && midi === targetMidi;
+    const sounding = soundingMidi !== null && midi === soundingMidi && !selected;
 
     key.classList.toggle("selected", selected);
-    key.classList.toggle("sounding", sounding);
+    key.classList.toggle("sounding", sounding && currentMode === "target");
+    key.classList.toggle("free-sounding", sounding && currentMode === "free");
   });
 }
 
@@ -434,6 +469,9 @@ function setMode(mode) {
   targetModeButton.classList.toggle("active", mode === "target");
   targetArea.classList.toggle("visible", mode === "target");
   targetCurrent.classList.toggle("visible", mode === "target");
+  document.getElementById("keyboardCaption").textContent = mode === "target"
+    ? "Натисніть на клавішу, щоб обрати ноту та прослухати її"
+    : "Клавіатура показує зеленим ноту, яку ви співаєте";
   analysisPanel.classList.toggle("visible", mode === "target");
   noteLabelElement.textContent = "ВИ СПІВАЄТЕ";
 
@@ -464,7 +502,7 @@ function resizeGraph() {
   ctx.setTransform(dpr, 0, 0, dpr, 0, 0);
   drawPitchGraph();
 }
-window.addEventListener("resize", resizeGraph);
+window.addEventListener("resize", () => { resizeGraph(); createKeyboard(); });
 
 function addPitchPoint(midiValue) {
   const now = performance.now();
@@ -827,7 +865,7 @@ function displayPitch(frequency) {
     soundingMidi = nearestMidi;
     updateKeyboardSelection();
   } else {
-    soundingMidi = null;
+    soundingMidi = nearestMidi;
     updateKeyboardSelection();
   }
 
